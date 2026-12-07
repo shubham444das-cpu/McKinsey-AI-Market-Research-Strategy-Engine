@@ -104,16 +104,22 @@ def retrieve_top(query: str, texts: List[str], top_k: int) -> List[str]:
 def _load_persisted() -> List[Dict]:
     if not os.path.exists(_STORE_PATH):
         return []
-    with open(_STORE_PATH, "r", encoding="utf-8") as f:
-        try:
-            return json.load(f)
-        except json.JSONDecodeError:
-            return []
+    try:
+        with open(_STORE_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return []
+    return data if isinstance(data, list) else []
 
 
 def _save_persisted(records: List[Dict]) -> None:
-    with open(_STORE_PATH, "w", encoding="utf-8") as f:
-        json.dump(records, f, indent=2)
+    # Best effort: a read-only / ephemeral filesystem (e.g. some hosts) must not
+    # crash the pipeline after the report has already been generated.
+    try:
+        with open(_STORE_PATH, "w", encoding="utf-8") as f:
+            json.dump(records, f, indent=2)
+    except OSError:
+        pass
 
 
 def persist_finding(topic: str, summary: str, source_urls: List[str]) -> None:

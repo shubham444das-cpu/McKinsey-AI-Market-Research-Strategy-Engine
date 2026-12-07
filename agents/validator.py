@@ -28,10 +28,10 @@ _DUPLICATE_THRESHOLD = 0.85
 
 def _mark_duplicates(evidence: List[EvidenceRecord]) -> None:
     for i, a in enumerate(evidence):
-        if not a.accepted:
-            continue
+        if "duplicate" in a.flags:
+            continue  # already a duplicate of an earlier claim; don't chain from it
         for b in evidence[i + 1 :]:
-            if not b.accepted:
+            if "duplicate" in b.flags:
                 continue
             similarity = SequenceMatcher(None, a.claim.lower(), b.claim.lower()).ratio()
             if similarity >= _DUPLICATE_THRESHOLD:
